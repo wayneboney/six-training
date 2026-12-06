@@ -18,6 +18,8 @@ type MemberActionFormProps = {
   // "inline": 입력칸 + 버튼을 한 줄에 (홀딩 취소처럼 입력칸이 없는 경우), 기본은 세로로 쌓임
   // "contents": 폼 자체는 모양이 없고 안의 요소들이 바깥 상자(flex)에 바로 놓임. 서로 다른 폼의 버튼을 한 줄에 나란히 놓을 때 (시간표 수업 줄)
   layout?: "stack" | "inline" | "contents";
+  // 버튼 모양. 기본은 색이 채워진 버튼, "outline"은 테두리만 있는 버튼 (취소처럼 주된 동작이 아닌 버튼)
+  variant?: "solid" | "outline";
   children?: ReactNode; // 입력칸들
 };
 
@@ -30,6 +32,7 @@ export default function MemberActionForm({
   confirmMessage,
   modes,
   layout = "stack",
+  variant = "solid",
   children,
 }: MemberActionFormProps) {
   // 마지막으로 제출한 입력값. React는 제출이 끝나면 입력칸을 비우는데, 실패했을 때는 사용자가 다시 입력하지 않도록 아래에서 되돌려 놓습니다.
@@ -122,7 +125,9 @@ export default function MemberActionForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+          className={`rounded-md px-4 py-2 text-sm font-bold disabled:opacity-50 ${
+            variant === "outline" ? "border border-accent text-accent hover:bg-accent-soft" : "bg-accent text-white hover:opacity-90"
+          }`}
         >
           {pending ? pendingLabel : submitLabel}
         </button>

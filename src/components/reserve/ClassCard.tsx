@@ -118,6 +118,7 @@ export default function ClassCard({
                         : "대기를 취소할까요?"
                     }
                     layout="inline"
+                    variant="outline"
                   />
                 ) : (
                   <MemberActionForm
