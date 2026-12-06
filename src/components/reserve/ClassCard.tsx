@@ -32,12 +32,12 @@ function displayName(a: Attendee): string {
   return a.guestLabel ? `${a.name}(${a.guestLabel})` : a.name;
 }
 
-// 수업 종류별 표시 색 (Tailwind는 클래스 이름을 통째로 써야 해서 완성된 이름으로 적습니다)
-const typeBadge: Record<ClassSession["classType"], string> = {
-  CROSSFIT: "bg-foreground text-background",
-  HYROX: "bg-orange-600 text-white",
-  OPEN_GYM: "bg-emerald-700 text-white",
-  COACH_TRAINING: "bg-violet-700 text-white",
+// 수업 종류별 표시 색 (수업 이름 앞 작은 점). Tailwind는 클래스 이름을 통째로 써야 해서 완성된 이름으로 적습니다
+const typeDot: Record<ClassSession["classType"], string> = {
+  CROSSFIT: "bg-foreground",
+  HYROX: "bg-orange-600",
+  OPEN_GYM: "bg-emerald-700",
+  COACH_TRAINING: "bg-violet-700",
 };
 
 export default function ClassCard({
@@ -55,65 +55,89 @@ export default function ClassCard({
   const waiting = attendees.filter((a) => a.status === "waiting");
   const myWaitingNo = waiting.find((a) => a.isMe)?.queueNo; // 내가 대기 중이면 몇 번째인지
 
+  // 내 예약 상태 표시 (오른쪽 위 작은 표시). 지난 날짜나 관리자에게는 보이지 않음
+  const myBadge =
+    !isAdmin && !readOnly && s.myStatus
+      ? s.myStatus === "confirmed"
+        ? "예약중"
+        : `대기${myWaitingNo ? ` ${myWaitingNo}번째` : ""}`
+      : null;
+
   return (
     // id: 날짜 칸의 "내 예약" 이름표를 누르면 이 카드로 스크롤합니다. (이동 후 강조는 ScrollToTarget이 처리)
-    <li
-      id={`class-${s.slotId}-${s.classDate}`}
-      className="scroll-mt-24 space-y-3 rounded-lg border border-line p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className="text-xl font-black">{s.endTime ? `${s.startTime} - ${s.endTime}` : s.startTime}</span>
-          <span className={`rounded px-2 py-0.5 text-xs font-bold ${typeBadge[s.classType]}`}>
-            {classLabelsKo[s.classType]}
-          </span>
+    // 모양: [왼쪽 시간 열(시작 / 끝)] [오른쪽 수업 정보 + 버튼]. 관리자 도구와 예약자 목록은 그 아래 전체 폭으로 이어집니다.
+    <li id={`class-${s.slotId}-${s.classDate}`} className="scroll-mt-24 space-y-3 rounded-lg border border-line p-4">
+      <div className="flex gap-3 sm:gap-4">
+        {/* 시간 열: 시작 시각은 크게, 끝나는 시각은 작게 */}
+        <div className="w-14 shrink-0 sm:w-16">
+          <p className="text-lg font-black leading-tight">{s.startTime}</p>
+          {s.endTime && <p className="mt-0.5 text-sm text-muted">{s.endTime}</p>}
         </div>
-        <p className="text-sm">
-          <span className="font-bold">
-            {s.confirmedCount}/{s.capacity}명
-          </span>
-          {s.waitingCount > 0 && <span className="ml-2 text-accent">대기 {s.waitingCount}명</span>}
-        </p>
-      </div>
 
-      {/* 정원 막대 */}
-      <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <div className={`h-full ${full ? "bg-accent" : "bg-foreground"}`} style={{ width: `${percent}%` }} />
-      </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          {/* 수업 이름 + 내 예약 상태 */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${typeDot[s.classType]}`} aria-hidden="true" />
+              <h3 className="truncate text-lg font-black">{classLabelsKo[s.classType]}</h3>
+            </div>
+            {myBadge && (
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  s.myStatus === "confirmed" ? "bg-accent text-white" : "border border-accent text-accent"
+                }`}
+              >
+                {myBadge}
+              </span>
+            )}
+          </div>
 
-      {/* 회원 버튼 (관리자는 수업을 예약하지 않으므로 보이지 않음) */}
-      {!isAdmin && !readOnly && (
-      <div className="flex flex-wrap items-center gap-2">
-        {started ? (
-          <span className="rounded-md bg-surface px-3 py-2 text-sm text-muted">수업이 시작되었습니다</span>
-        ) : s.myStatus && s.myReservationId !== null ? (
-          <>
-            <span className="rounded-md bg-surface px-3 py-2 text-sm font-bold">
-              {s.myStatus === "confirmed" ? "✅ 예약됨" : `⏳ 대기 중${myWaitingNo ? ` (${myWaitingNo}번째)` : ""}`}
-            </span>
-            <MemberActionForm
-              action={cancelReservationAction.bind(null, s.myReservationId)}
-              submitLabel={s.myStatus === "confirmed" ? "예약 취소" : "대기 취소"}
-              pendingLabel="취소 중…"
-              confirmMessage={
-                s.myStatus === "confirmed"
-                  ? `${s.classDate} ${s.startTime} ${classLabelsKo[s.classType]} 예약을 취소할까요?`
-                  : "대기를 취소할까요?"
-              }
-              layout="inline"
-            />
-          </>
-        ) : (
-          <MemberActionForm
-            action={reserveAction.bind(null, s.slotId, s.classDate)}
-            submitLabel={full ? "대기 신청" : "예약하기"}
-            pendingLabel="처리 중…"
-            confirmMessage={full ? "정원이 차서 대기로 등록됩니다. 자리가 나면 자동으로 예약됩니다. 대기할까요?" : undefined}
-            layout="inline"
-          />
-        )}
+          {/* 정원 + (회원) 예약/취소 버튼 */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm">
+              <span className="text-muted">👥 </span>
+              <span className="font-bold">
+                {s.confirmedCount}/{s.capacity}명
+              </span>
+              {s.waitingCount > 0 && <span className="ml-2 text-accent">대기 {s.waitingCount}명</span>}
+            </p>
+
+            {/* 회원 버튼 (관리자는 수업을 예약하지 않으므로 보이지 않음) */}
+            {!isAdmin && !readOnly && (
+              <>
+                {started ? (
+                  !s.myStatus && <span className="text-sm text-muted">수업 시작됨</span>
+                ) : s.myStatus && s.myReservationId !== null ? (
+                  <MemberActionForm
+                    action={cancelReservationAction.bind(null, s.myReservationId)}
+                    submitLabel={s.myStatus === "confirmed" ? "예약 취소" : "대기 취소"}
+                    pendingLabel="취소 중…"
+                    confirmMessage={
+                      s.myStatus === "confirmed"
+                        ? `${s.classDate} ${s.startTime} ${classLabelsKo[s.classType]} 예약을 취소할까요?`
+                        : "대기를 취소할까요?"
+                    }
+                    layout="inline"
+                  />
+                ) : (
+                  <MemberActionForm
+                    action={reserveAction.bind(null, s.slotId, s.classDate)}
+                    submitLabel={full ? "대기 신청" : "예약하기"}
+                    pendingLabel="처리 중…"
+                    confirmMessage={full ? "정원이 차서 대기로 등록됩니다. 자리가 나면 자동으로 예약됩니다. 대기할까요?" : undefined}
+                    layout="inline"
+                  />
+                )}
+              </>
+            )}
+          </div>
+
+          {/* 정원 막대 */}
+          <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className={`h-full ${full ? "bg-accent" : "bg-foreground"}`} style={{ width: `${percent}%` }} />
+          </div>
+        </div>
       </div>
-      )}
 
       {/* 관리자 전용: 정원 선택(20/30) */}
       {isAdmin && !started && !readOnly && (
