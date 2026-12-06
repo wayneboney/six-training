@@ -13,6 +13,7 @@ const banners: { match: (path: string) => boolean; title: string; description: s
   { match: (p) => p.startsWith("/admin/programs"), title: "Program 관리", description: "날짜별 Program을 등록하고 관리합니다." },
   { match: (p) => p.startsWith("/admin/members/"), title: "회원 상세", description: "회원 정보, 회원권, 홀딩, 출석을 확인하고 관리합니다." },
   { match: (p) => p.startsWith("/admin/members"), title: "회원 관리", description: "회원 가입 승인, 회원권과 출석 현황을 관리합니다." },
+  { match: (p) => p.startsWith("/admin/notices"), title: "공지 관리", description: "회원에게 보이는 공지사항을 등록하고 관리합니다." },
   { match: (p) => p.startsWith("/admin/schedule"), title: "시간표 관리", description: "수업 시간을 정하면 회원이 그 시간으로 예약합니다." },
 ];
 

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getMyAttendanceDates } from "@/lib/attendance/repository";
 import { getMemberIfSignedIn } from "@/lib/auth/member";
-import { addDaysToKey, diffDays, parseDateKey, seoulTodayKey } from "@/lib/date";
+import { addDaysToKey, diffDays, parseDateKey, seoulTodayKey, shortDateKey } from "@/lib/date";
 import { getMyMembership, type MyMembership } from "@/lib/membership/repository";
 
 const DAY_LABELS = ["월", "화", "수", "목", "금", "토"]; // 일요일은 휴무라서 뺍니다
@@ -17,12 +17,6 @@ function mondayOf(dateKey: string): string {
   const { year, month, day } = parseDateKey(dateKey);
   const dow = new Date(year, month, day).getDay(); // 0=일 ... 6=토
   return addDaysToKey(dateKey, -((dow + 6) % 7));
-}
-
-// "YYYY-MM-DD" → "26.11.26"
-function shortDate(dateKey: string): string {
-  const { year, month, day } = parseDateKey(dateKey);
-  return `${String(year).slice(2)}.${String(month + 1).padStart(2, "0")}.${String(day).padStart(2, "0")}`;
 }
 
 function MembershipCard({ membership, today }: { membership: MyMembership | null; today: string }) {
@@ -53,15 +47,15 @@ function MembershipCard({ membership, today }: { membership: MyMembership | null
         </p>
       </div>
       {membership.holdingUntil && (
-        <p className="mt-1 text-sm font-bold text-accent">홀딩 중 · {shortDate(membership.holdingUntil)}까지</p>
+        <p className="mt-1 text-sm font-bold text-accent">홀딩 중 · {shortDateKey(membership.holdingUntil)}까지</p>
       )}
       {/* 시작일 ~ 종료일 진행 막대 */}
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
         <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
       </div>
       <div className="mt-2 flex justify-between text-sm text-muted">
-        <span>{shortDate(membership.startDate)}</span>
-        <span>{shortDate(membership.endDate)}</span>
+        <span>{shortDateKey(membership.startDate)}</span>
+        <span>{shortDateKey(membership.endDate)}</span>
       </div>
     </Link>
   );

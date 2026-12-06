@@ -93,3 +93,9 @@ export function lastMonthStartKey(today: string): string {
   const prev = shiftMonth(year, month, -1);
   return `${toMonthKey(prev.year, prev.month)}-01`;
 }
+
+// "YYYY-MM-DD" → "26.12.01" (연도 두 자리). 공지사항 날짜나 회원권 기간처럼 짧게 보여 줄 때
+export function shortDateKey(key: string): string {
+  const { year, month, day } = parseDateKey(key);
+  return `${String(year).slice(2)}.${String(month + 1).padStart(2, "0")}.${String(day).padStart(2, "0")}`;
+}

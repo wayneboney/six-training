@@ -12,7 +12,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // 로그인해야 볼 수 있는 주소
-const MEMBER_ONLY_PATHS = ["/program", "/reserve"];
+const MEMBER_ONLY_PATHS = ["/program", "/reserve", "/notices"];
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
