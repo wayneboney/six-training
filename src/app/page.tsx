@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import MemberHome from "@/components/home/MemberHome";
 import MyReservations from "@/components/home/MyReservations";
 import WodDetail from "@/components/wod/WodDetail";
 import { gym } from "@/data/gym";
@@ -48,6 +49,11 @@ export default function Home() {
           <MyReservations />
         </Suspense>
       </div>
+
+      {/* 내 현황: 내 회원권(D-N)과 출석 현황. 로그인한 일반회원에게만 보입니다. */}
+      <Suspense fallback={null}>
+        <MemberHome />
+      </Suspense>
 
       {/* 오늘의 Program: 회원권이 유효한 회원(과 관리자)에게만 보입니다. 확인이 끝날 때까지는 아무것도 보여주지 않습니다. */}
       <Suspense fallback={null}>
