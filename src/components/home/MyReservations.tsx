@@ -10,12 +10,13 @@ import { getMyReservations, type MyReservation } from "@/lib/reservations/reposi
 
 const SHOW_MAX = 3; // 홈에 보여 줄 최대 개수 (나머지는 "외 N건")
 
-// "오늘", "내일", 그 밖에는 "10/31(토)"
+// 날짜와 요일을 항상 보여 줍니다. 오늘/내일이면 앞에 붙임: "오늘 12/6(일)", "내일 12/7(월)", 그 밖에는 "12/9(수)"
 function dayLabel(date: string, today: string): string {
-  if (date === today) return "오늘";
-  if (date === addDaysToKey(today, 1)) return "내일";
   const { year, month, day } = parseDateKey(date);
-  return `${month + 1}/${day}(${weekdayLabels[new Date(year, month, day).getDay()]})`;
+  const text = `${month + 1}/${day}(${weekdayLabels[new Date(year, month, day).getDay()]})`;
+  if (date === today) return `오늘 ${text}`;
+  if (date === addDaysToKey(today, 1)) return `내일 ${text}`;
+  return text;
 }
 
 // 오늘 수업 중 시작한 지 1시간이 넘은 것은 이미 끝난 수업으로 보고 뺍니다. (종료 시각을 몰라도 대략 맞춤)
