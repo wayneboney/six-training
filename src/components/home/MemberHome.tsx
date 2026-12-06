@@ -1,6 +1,6 @@
 // 홈 화면의 "내 회원권" 카드와 "출석 현황" 카드. 로그인한 일반회원에게만 보입니다. (관리자, 로그인 전에는 아무것도 그리지 않음)
 //   내 회원권: 회원권 이름, 남은 일수(D-N), 시작~종료 진행 막대
-//   출석 현황: 이번 주 출석 횟수, 최근 3주의 요일별 출석 점, 연속 출석 주차
+//   출석 현황: 이번 주 출석 일수(6일 중), 월~토 여섯 칸 타일, 연속 출석 주차, 이번 달 출석 일수
 // 출석은 "출석한 날" 기준이라 하루에 수업을 여러 번 들어도 1회입니다.
 import Link from "next/link";
 import { connection } from "next/server";
@@ -10,7 +10,6 @@ import { addDaysToKey, diffDays, parseDateKey, seoulTodayKey, shortDateKey } fro
 import { getMyMembership, type MyMembership } from "@/lib/membership/repository";
 
 const DAY_LABELS = ["월", "화", "수", "목", "금", "토"]; // 일요일은 휴무라서 뺍니다
-const WEEK_LABELS = ["이번 주", "지난주", "2주 전"];
 
 // 그 날짜가 속한 주의 월요일
 function mondayOf(dateKey: string): string {
@@ -61,6 +60,16 @@ function MembershipCard({ membership, today }: { membership: MyMembership | null
   );
 }
 
+// 이번 주 상태에 맞는 응원 문구
+function weekMessage(count: number, streak: number): string {
+  if (count >= 6) return "이번 주 6일 완주! 내일은 푹 쉬어요 🙌";
+  if (count >= 3) return `${count}일 달렸어요. 이 페이스 그대로!`;
+  if (count >= 1) return "좋은 시작이에요. 조금만 더!";
+  return streak > 0 ? "이번 주 첫 출석을 기다리고 있어요" : "오늘부터 시작해 볼까요?";
+}
+
+// 출석 현황: "6일 운동하고 하루 쉬자"는 SIX의 뜻에 맞춰, 이번 주 월~토 6일을 여섯 칸 타일로 보여 줍니다.
+//   출석한 날은 색이 채워지고 ✓, 오늘은 테두리, 지나간 빈 날은 연한 회색, 앞으로 올 날은 점선입니다.
 function AttendanceCard({ dates, today }: { dates: string[]; today: string }) {
   const attended = new Set(dates);
   const thisMonday = mondayOf(today);
@@ -86,64 +95,60 @@ function AttendanceCard({ dates, today }: { dates: string[]; today: string }) {
     }
   }
 
-  const weeks = WEEK_LABELS.map((label, w) => {
-    const monday = addDaysToKey(thisMonday, -7 * w);
-    return {
-      label,
-      days: DAY_LABELS.map((_, i) => ({ date: addDaysToKey(monday, i), on: attended.has(addDaysToKey(monday, i)) })),
-      count: countOfWeek(monday),
-    };
+  const thisWeekCount = countOfWeek(thisMonday);
+  const monthPrefix = today.slice(0, 7); // "YYYY-MM"
+  const monthCount = dates.filter((d) => d.startsWith(monthPrefix)).length;
+  const days = DAY_LABELS.map((label, i) => {
+    const date = addDaysToKey(thisMonday, i);
+    return { label, date, dayNumber: parseDateKey(date).day, on: attended.has(date), isToday: date === today, future: date > today };
   });
 
   return (
     <div className="rounded-lg border border-line p-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-bold text-muted">출석 현황</p>
-          <p className="mt-2 text-lg font-black">
-            이번 주 <span className="text-accent">{weeks[0].count}회</span>
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm font-bold text-muted">연속 출석</p>
-          <p className="mt-2 text-lg font-black">{streak}주</p>
-        </div>
+        <p className="text-sm font-bold tracking-widest text-accent">THIS WEEK</p>
+        {/* 연속 출석 주차 */}
+        <p
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${streak > 0 ? "bg-accent text-white" : "border border-line text-muted"}`}
+        >
+          {streak > 0 ? `🔥 ${streak}주 연속` : "연속 출석 0주"}
+        </p>
       </div>
 
-      <div className="mt-4 space-y-2">
-        {/* 요일 머리글 */}
-        <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="w-12 shrink-0" />
-          <div className="grid flex-1 grid-cols-6 text-center">
-            {DAY_LABELS.map((d) => (
-              <span key={d}>{d}</span>
-            ))}
-          </div>
-          <span className="w-5 shrink-0" />
-        </div>
-        {weeks.map((week) => (
-          <div key={week.label} className="flex items-center gap-3">
-            <span className="w-12 shrink-0 text-xs text-muted">{week.label}</span>
-            <div className="grid flex-1 grid-cols-6 place-items-center rounded-full bg-surface py-2">
-              {week.days.map((day) => (
-                <span
-                  key={day.date}
-                  title={day.on ? `${day.date} 출석` : day.date}
-                  className={`h-2.5 w-2.5 rounded-full ${day.on ? "bg-accent" : day.date > today ? "bg-line/50" : "bg-line"}`}
-                />
-              ))}
-            </div>
-            {/* 그 주에 출석이 있으면 체크 표시 */}
-            <span
-              aria-label={week.count > 0 ? `${week.label} 출석 ${week.count}회` : `${week.label} 출석 없음`}
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${week.count > 0 ? "bg-accent text-white" : "border border-line text-transparent"}`}
-            >
-              ✓
+      <p className="mt-3 flex items-baseline gap-1.5">
+        <span className="text-5xl font-black leading-none">{thisWeekCount}</span>
+        <span className="text-lg font-bold text-muted">/ 6일</span>
+      </p>
+      <p className="mt-2 text-sm text-muted">{weekMessage(thisWeekCount, streak)}</p>
+
+      {/* 월~토 여섯 칸 */}
+      <ol className="mt-4 grid grid-cols-6 gap-1.5 sm:gap-2">
+        {days.map((day) => (
+          <li
+            key={day.date}
+            title={day.on ? `${day.date} 출석` : day.date}
+            className={`flex aspect-[3/4] flex-col items-center justify-between rounded-xl py-2 text-xs ${
+              day.on
+                ? "bg-accent text-white"
+                : day.future
+                  ? "border border-dashed border-line text-muted"
+                  : "bg-surface text-muted"
+            } ${day.isToday ? "ring-2 ring-accent ring-offset-2 ring-offset-background" : ""}`}
+          >
+            <span className="font-bold">{day.label}</span>
+            <span className="text-base font-black leading-none">{day.dayNumber}</span>
+            <span aria-label={day.on ? "출석" : "미출석"} className="h-4 text-sm leading-none">
+              {day.on ? "✓" : ""}
             </span>
-          </div>
+          </li>
         ))}
-      </div>
-      <p className="mt-3 text-xs text-muted">하루에 수업을 여러 번 들어도 출석은 1회로 셉니다.</p>
+      </ol>
+
+      <p className="mt-4 text-sm">
+        <span className="text-muted">이번 달 </span>
+        <b>{monthCount}일</b> <span className="text-muted">출석</span>
+      </p>
+      <p className="mt-1 text-xs text-muted">하루에 수업을 여러 번 들어도 1일로 셉니다.</p>
     </div>
   );
 }
